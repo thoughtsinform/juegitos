@@ -175,7 +175,7 @@ export class SkyrailRenderer {
       } else {
         const boss = item.kind === 'boss';
         const point = project(item.x, depth);
-        const size = unit * (boss ? 0.144 : 0.063);
+        const size = unit * (boss ? 0.23 : 0.063);
         robot(ctx, point, size, run.time * 6, true, boss);
         if (boss && run.distance < run.course.stop) {
           ctx.beginPath();
