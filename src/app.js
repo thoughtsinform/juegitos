@@ -1,7 +1,7 @@
 /**
  * Main Application Controller for Jueguitos Arcade
  * Connects Auth, Step Counter (off by default), Unified Arcade Menu, Theme Manager,
- * Spider Solitaire, Words of Wonders, Toy Blast, and Matchington Mansion.
+ * Spider Solitaire, Words of Wonders, Toy Blast, Matchington Mansion, and Skyrail Rush.
  */
 
 import { attachSession } from './play-session.js';
@@ -15,6 +15,7 @@ import { ToyBlastEngine } from './toyblast/engine.js';
 import { ToyBlastUI } from './toyblast/ui.js';
 import { MatchingtonEngine } from './matchington/engine.js';
 import { MatchingtonUI } from './matchington/ui.js';
+import { SkyrailUI } from './skyrail/ui.js';
 import { ArcadeNav, GAMES } from './arcade-nav.js';
 import { themeManager } from './theme.js';
 import { sound } from './sound.js';
@@ -63,6 +64,7 @@ class App {
   }
 
   openArcadeMenu() {
+    this.activeUI?.pause?.();
     this.saveGames();
     this.arcadeNav?.openMenu();
   }
@@ -256,6 +258,8 @@ class App {
         }
         this.matchingtonUI = new MatchingtonUI(this.matchingtonEngine, this.gameContainer, uiOptions);
         this.activeUI = this.matchingtonUI;
+      } else if (targetGame === GAMES.SKYRAIL) {
+        this.activeUI = new SkyrailUI(this.gameContainer, uiOptions);
       }
     };
 

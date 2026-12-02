@@ -14,7 +14,8 @@ export const GAMES = {
   SPIDER: 'spider',
   WOW: 'wow',
   TOYBLAST: 'toyblast',
-  MATCHINGTON: 'matchington'
+  MATCHINGTON: 'matchington',
+  SKYRAIL: 'skyrail'
 };
 
 export const GAME_META = {
@@ -37,6 +38,11 @@ export const GAME_META = {
     name: 'Matchington Mansion',
     subtitle: 'Match-3 & Design',
     icon: (cls, sz) => Icons.mansion(cls, sz)
+  },
+  [GAMES.SKYRAIL]: {
+    name: 'Skyrail Rush',
+    subtitle: 'Number Gate Runner',
+    icon: (cls, sz) => Icons.rotorH(cls, sz)
   }
 };
 
@@ -165,7 +171,7 @@ export class ArcadeNav {
               </div>
 
               <!-- Visual Theme Switcher -->
-              <div class="arcade-setting-row">
+              ${this.activeGame === GAMES.SKYRAIL ? '' : `<div class="arcade-setting-row">
                 <div class="setting-row-left">
                   <span class="setting-row-icon">${Icons.palette('set-svg', 19)}</span>
                   <div class="setting-row-text">
@@ -177,7 +183,7 @@ export class ArcadeNav {
                   <span class="theme-dot" style="background: ${currentTheme.badgeColor};"></span>
                   <span>Change</span>
                 </button>
-              </div>
+              </div>`}
 
               <!-- Sound Effects Toggle -->
               <div class="arcade-setting-row">
