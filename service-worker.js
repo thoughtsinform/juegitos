@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jueguitos-v10-appstore-polish';
+const CACHE_NAME = 'jueguitos-v11-skyrail-rush';
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -27,6 +27,12 @@ const ASSETS_TO_CACHE = [
   "./src/spider/ui.js",
   "./src/spider/card-renderer.js",
   "./src/spider/engine.js",
+  "./src/skyrail/courses.js",
+  "./src/skyrail/engine.js",
+  "./src/skyrail/scenery.js",
+  "./src/skyrail/renderer.js",
+  "./src/skyrail/ui.js",
+  "./styles/skyrail.css",
   "./styles/toyblast.css",
   "./styles/main.css",
   "./styles/matchington.css",

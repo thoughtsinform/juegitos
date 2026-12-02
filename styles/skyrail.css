@@ -1,0 +1,266 @@
+html[data-game="skyrail"] {
+  --shell-header-bg: #18182a;
+  --app-bg: radial-gradient(ellipse at 50% 19%, #3a304c, #1c2036 53%, #111523);
+}
+
+.skyrail {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  color: #fff1df;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.skyrail-stage {
+  width: min(100%, 560px);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #25243d;
+}
+
+.skyrail-stage [hidden] { display: none; }
+
+.skyrail-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.skyrail-header {
+  position: absolute;
+  inset: 12px 12px auto;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 84px;
+  align-items: center;
+  z-index: 2;
+}
+
+.skyrail-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #ffecda4d;
+  border-radius: 9px;
+  background: #201f34e8;
+  box-shadow: 0 3px 8px #17142845;
+  font-size: 0.8rem;
+  font-weight: 750;
+  color: #fff1df;
+  cursor: pointer;
+  justify-self: start;
+}
+
+.skyrail-header > :first-child { padding: 0 9px; }
+.skyrail-pause { justify-self: end; font-size: 1.1rem; }
+
+.skyrail-status {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  text-align: center;
+  text-shadow: 0 2px 8px #17172e, 0 1px 2px #17172e;
+}
+
+.skyrail-course {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  color: #ffdaab;
+}
+
+.skyrail-location { font-weight: 800; font-size: clamp(0.8rem, 3.3vw, 1rem); }
+
+.skyrail-hud {
+  position: absolute;
+  inset: 67px 12px auto;
+  display: grid;
+  grid-template-columns: 65px minmax(0, 1fr);
+  gap: 8px;
+  pointer-events: none;
+}
+
+.skyrail-squad,
+.skyrail-meter {
+  border: 1px solid #ffecda48;
+  border-radius: 9px;
+  background: #202039ec;
+  box-shadow: 0 2px 7px #1e1b3555;
+}
+
+.skyrail-squad {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 4px;
+  line-height: 1;
+}
+
+.skyrail-squad span,
+.skyrail-meter-label {
+  font-size: 0.67rem;
+  color: #ffe4cb;
+  font-weight: 750;
+}
+
+.skyrail-squad strong {
+  color: #95f5d9;
+  font-size: 1.24rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.skyrail-meter { display: grid; align-content: center; padding: 7px 10px; gap: 5px; }
+
+.skyrail-meter-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.skyrail-meter progress {
+  width: 100%;
+  height: 6px;
+  display: block;
+  border: 0;
+  border-radius: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  overflow: hidden;
+  background: #676078;
+  color: #91e9d2;
+}
+
+.skyrail-meter progress::-webkit-progress-bar { background: #676078; }
+.skyrail-meter progress::-webkit-progress-value { background: #91e9d2; }
+.skyrail-meter progress::-moz-progress-bar { background: #91e9d2; }
+.skyrail-meter .skyrail-boss-meter::-webkit-progress-value { background: #ff997f; }
+.skyrail-meter .skyrail-boss-meter::-moz-progress-bar { background: #ff997f; }
+
+.skyrail-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 68px 14px 18px;
+  background: linear-gradient(0deg, #181828e8, #17152900 70%);
+}
+
+.skyrail-panel-inner {
+  width: min(100%, 330px);
+  background: linear-gradient(152deg, #30283d, #202036 72%);
+  border: 1px solid #ffb68573;
+  border-radius: 16px;
+  padding: clamp(15px, 3dvh, 24px);
+  box-shadow: 0 10px 36px #0f112866;
+  display: grid;
+  gap: 10px;
+}
+
+.skyrail-panel h1 {
+  font-size: clamp(1.65rem, 7dvh, 3.2rem);
+  font-style: italic;
+  font-weight: 950;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+  line-height: 0.88;
+  color: #ffe4ac;
+  text-shadow: 0 3px #7b4442;
+}
+
+.skyrail-panel p {
+  max-width: 30ch;
+  font-size: 0.89rem;
+  line-height: 1.45;
+  color: #f1e3df;
+}
+
+.skyrail-start {
+  border: 1px solid #fff2c8;
+  border-bottom: 3px solid #b87148;
+  min-height: 46px;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 13px;
+  background: #ffe4a6;
+  color: #35273b;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.skyrail-start:active { background: #ffd48d; }
+.skyrail-start span { font-size: 1.55rem; line-height: 1; }
+.skyrail-panel small { color: #d2c4d1; font-size: 0.72rem; }
+
+.skyrail-replay {
+  min-height: 44px;
+  background: none;
+  border: 0;
+  color: #ffdcaa;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.skyrail-drive {
+  position: absolute;
+  inset: auto 12px 12px;
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  pointer-events: none;
+}
+
+.skyrail-drive button { pointer-events: auto; font-size: 1.55rem; }
+.skyrail-drive button:last-child { justify-self: end; }
+
+.skyrail-drive div {
+  justify-self: center;
+  display: grid;
+  text-align: center;
+  gap: 2px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: #1c2034ec;
+  color: #ead9d7;
+  font-size: 0.69rem;
+}
+
+.skyrail-drive strong { color: #ffdfa0; }
+
+@media (min-width: 561px) {
+  .skyrail-stage {
+    border-inline: 1px solid #ca9b7f4d;
+    box-shadow: 0 0 40px #100d1c80;
+  }
+}
+
+@media (max-height: 560px) {
+  .skyrail-header { inset: 6px 8px auto; }
+  .skyrail-hud { inset: 54px 8px auto; }
+  .skyrail-panel { padding: 56px 10px 8px; justify-content: flex-start; }
+  .skyrail-panel-inner {
+    max-width: min(260px, 50%);
+    padding: 12px;
+    gap: 6px;
+  }
+  .skyrail-panel p { font-size: 0.75rem; line-height: 1.3; }
+  .skyrail-drive { inset: auto 8px 6px; }
+}
+
+@media (max-height: 560px) and (max-width: 480px) {
+  .skyrail-panel { justify-content: center; }
+  .skyrail-panel-inner { max-width: min(330px, 100%); }
+}
