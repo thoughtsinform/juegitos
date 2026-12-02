@@ -18,6 +18,10 @@ html[data-game="skyrail"] {
   overflow: hidden;
   isolation: isolate;
   background: #25243d;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .skyrail-stage [hidden] { display: none; }
@@ -82,7 +86,7 @@ html[data-game="skyrail"] {
   position: absolute;
   inset: 67px 12px auto;
   display: grid;
-  grid-template-columns: 65px minmax(0, 1fr);
+  grid-template-columns: 62px minmax(0, 1fr) 62px;
   gap: 8px;
   pointer-events: none;
 }
@@ -116,6 +120,9 @@ html[data-game="skyrail"] {
   font-size: 1.24rem;
   font-variant-numeric: tabular-nums;
 }
+
+.skyrail-loot strong { color: #ffe194; }
+.skyrail-hurry { color: #ff9a82; font-weight: 900; }
 
 .skyrail-meter { display: grid; align-content: center; padding: 7px 10px; gap: 5px; }
 
@@ -151,8 +158,9 @@ html[data-game="skyrail"] {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 68px 14px 18px;
+  padding: 68px 14px max(18px, env(safe-area-inset-bottom));
   background: linear-gradient(0deg, #181828e8, #17152900 70%);
+  touch-action: pan-y;
 }
 
 .skyrail-panel-inner {
@@ -164,7 +172,191 @@ html[data-game="skyrail"] {
   box-shadow: 0 10px 36px #0f112866;
   display: grid;
   gap: 10px;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
+
+.skyrail-sheet { width: min(100%, 400px); grid-template-rows: auto; }
+
+.skyrail-panel h2 {
+  font-size: 1.35rem;
+  font-style: italic;
+  font-weight: 950;
+  text-transform: uppercase;
+  color: #ffe4ac;
+  text-shadow: 0 2px #7b4442;
+}
+
+.skyrail-panel h3 {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffdaab;
+  margin-bottom: 5px;
+}
+
+.skyrail-bolt { color: #ffe194; }
+
+.skyrail-pilot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: #17172bb8;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.skyrail-rank { color: #95f5d9; }
+.skyrail-wallet { color: #fff1df; font-variant-numeric: tabular-nums; }
+
+.skyrail-pilot progress,
+.skyrail-upgrade progress {
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  overflow: hidden;
+  background: #676078;
+  color: #91e9d2;
+}
+
+.skyrail-pilot progress::-webkit-progress-bar,
+.skyrail-upgrade progress::-webkit-progress-bar { background: #676078; }
+.skyrail-pilot progress::-webkit-progress-value { background: #91e9d2; }
+.skyrail-pilot progress::-moz-progress-bar { background: #91e9d2; }
+.skyrail-upgrade progress { height: 4px; color: #ffe194; }
+.skyrail-upgrade progress::-webkit-progress-value { background: #ffe194; }
+.skyrail-upgrade progress::-moz-progress-bar { background: #ffe194; }
+
+.skyrail-brief {
+  display: grid;
+  gap: 2px;
+  padding-left: 10px;
+  border-left: 3px solid #ffb685;
+  font-size: 0.74rem;
+  color: #e3d3d6;
+}
+
+.skyrail-brief strong { font-size: 1.05rem; color: #fff1df; }
+
+.skyrail-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.skyrail-link {
+  position: relative;
+  min-height: 44px;
+  border: 1px solid #ffecda4d;
+  border-radius: 8px;
+  background: #201f34;
+  color: #fff1df;
+  font-weight: 800;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.skyrail-link:active { background: #2d2b47; }
+
+.skyrail-ping::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #95f5d9;
+  box-shadow: 0 0 0 3px #95f5d933;
+}
+
+.skyrail-payout {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #17172bb8;
+  font-size: 0.85rem;
+  font-weight: 750;
+}
+
+.skyrail-payout strong { color: #95f5d9; }
+
+.skyrail-upgrades {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.skyrail-upgrade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 8px 7px 10px;
+  border-radius: 9px;
+  background: #17172bb8;
+}
+
+.skyrail-upgrade > div { display: grid; gap: 3px; min-width: 0; }
+.skyrail-upgrade strong { font-size: 0.86rem; }
+.skyrail-upgrade em { font-style: normal; font-weight: 700; font-size: 0.7rem; color: #ffdaab; margin-left: 3px; }
+.skyrail-upgrade span { font-size: 0.72rem; color: #d2c4d1; }
+.skyrail-upgrade .skyrail-bolt { font-size: inherit; color: inherit; }
+
+.skyrail-upgrade button {
+  min-height: 44px;
+  border: 1px solid #fff2c8;
+  border-bottom: 3px solid #b87148;
+  border-radius: 8px;
+  background: #ffe4a6;
+  color: #35273b;
+  font-weight: 850;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.skyrail-upgrade button:disabled {
+  border-color: #ffecda33;
+  background: #2b2a41;
+  color: #a79bb0;
+  cursor: default;
+}
+
+.skyrail-bought { animation: skyrail-bought 0.35s ease-out; }
+
+@keyframes skyrail-bought {
+  from { background: #95f5d94d; }
+}
+
+.skyrail-zones { display: grid; gap: 10px; }
+.skyrail-course-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+
+.skyrail-course-grid button {
+  position: relative;
+  min-height: 44px;
+  border: 1px solid #ffecda4d;
+  border-radius: 8px;
+  background: #201f34;
+  color: #fff1df;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.skyrail-course-grid button[data-state="cleared"] { background: #24484b; border-color: #95f5d980; }
+.skyrail-course-grid button[data-state="open"] { background: #ffe4a6; color: #35273b; border-color: #fff2c8; }
+.skyrail-course-grid button[aria-current] { outline: 2px solid #ffb685; outline-offset: 1px; }
+.skyrail-course-grid button:disabled { color: #7f758c; background: #1a1a2c; cursor: default; }
+.skyrail-course-grid i { position: absolute; top: 1px; right: 3px; font-size: 0.6rem; font-style: normal; color: #ffb685; }
+
+.skyrail :is(button, [tabindex]):focus-visible { outline: 2px solid #95f5d9; outline-offset: 2px; }
 
 .skyrail-panel h1 {
   font-size: clamp(1.65rem, 7dvh, 3.2rem);
@@ -216,14 +408,15 @@ html[data-game="skyrail"] {
 
 .skyrail-drive {
   position: absolute;
-  inset: auto 12px 12px;
+  inset: auto 12px max(12px, env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: 48px 1fr 48px;
+  grid-template-columns: 60px 1fr 60px;
   align-items: center;
   pointer-events: none;
 }
 
-.skyrail-drive button { pointer-events: auto; font-size: 1.55rem; }
+.skyrail-drive button { pointer-events: auto; font-size: 1.8rem; min-height: 56px; width: 60px; touch-action: manipulation; }
+.skyrail-drive button:active { background: #3a3857; }
 .skyrail-drive button:last-child { justify-self: end; }
 
 .skyrail-drive div {
@@ -239,6 +432,13 @@ html[data-game="skyrail"] {
 }
 
 .skyrail-drive strong { color: #ffdfa0; }
+.skyrail-drive strong[data-pulse="2"] { color: #c9f29a; }
+.skyrail-drive strong[data-pulse="3"] { color: #7fe9ff; }
+.skyrail-drive strong[data-pulse="4"] { color: #e6a8ff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skyrail-bought { animation: none; }
+}
 
 @media (min-width: 561px) {
   .skyrail-stage {
@@ -257,10 +457,20 @@ html[data-game="skyrail"] {
     gap: 6px;
   }
   .skyrail-panel p { font-size: 0.75rem; line-height: 1.3; }
+  .skyrail-panel h1 { font-size: 1.5rem; }
+  .skyrail-sheet { max-width: min(400px, 70%); }
   .skyrail-drive { inset: auto 8px 6px; }
 }
 
 @media (max-height: 560px) and (max-width: 480px) {
   .skyrail-panel { justify-content: center; }
   .skyrail-panel-inner { max-width: min(330px, 100%); }
+  .skyrail-sheet { max-width: 100%; }
+}
+
+/* Long sheets scroll. Their main button stays in reach. */
+.skyrail-sheet > .skyrail-start {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 -10px 14px 4px #211f35;
 }

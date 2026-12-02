@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jueguitos-v11-skyrail-rush';
+const CACHE_NAME = 'jueguitos-v12-skyrail-campaign';
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
