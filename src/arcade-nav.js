@@ -41,7 +41,7 @@ export const GAME_META = {
   },
   [GAMES.SKYRAIL]: {
     name: 'Skyrail Rush',
-    subtitle: 'Number Gate Runner',
+    subtitle: 'Robot Gate Runner · 36 Courses',
     icon: (cls, sz) => Icons.rotorH(cls, sz)
   }
 };

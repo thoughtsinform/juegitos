@@ -1,11 +1,26 @@
 import { Icons } from '../icons.js';
 import { sound } from '../sound.js';
-import { COURSES } from './courses.js';
-import { readSkyrailProgress, saveSkyrailProgress, SkyrailRun } from './engine.js';
+import { COURSES, TYPE_LABELS, ZONE_NAMES } from './courses.js';
+import {
+  buyUpgrade, loadout, PULSES, rankFor, readSkyrailProfile, saveSkyrailProfile, settleRun,
+  SkyrailRun, upgradeCost, upgradeLevel, UPGRADES
+} from './engine.js';
 import { SkyrailRenderer } from './renderer.js';
 
 const FRAME = 1 / 60;
-const PULSES = ['Single pulse', 'Twin pulse', 'Arc pulse'];
+const DRAG_GAIN = 1.3;
+const BOLT = '<span class="skyrail-bolt" aria-hidden="true">⬢</span>';
+const TIPS = {
+  classic: 'Shoot gates to raise their numbers. Blast crates for stronger pulses.',
+  gates: 'Gates come in pairs. Charge the first, then line up the second.',
+  salvage: 'Crates here hold bolts. Break as many as you can.',
+  drones: 'Drones slide across the lanes. Watch where they go before you commit.',
+  blockade: 'Sentries block every lane. Break through the weak one.',
+  siege: 'A swarm walks at you in every lane. Thin it out before it arrives.',
+  slalom: 'Laser fences cannot be shot. Find the open lane.',
+  citadel: 'The zone boss changes its attacks. Watch the marked lanes.'
+};
+const number = (n) => n.toLocaleString('en-US');
 
 export class SkyrailUI {
   constructor(container, { currentUser }) {
@@ -15,10 +30,11 @@ export class SkyrailUI {
     } catch {
       // The game also runs when storage is unavailable.
     }
-    this.cleared = readSkyrailProgress(this.storage, this.player);
-    this.index = Math.min(this.cleared, COURSES.length - 1);
-    this.run = new SkyrailRun(this.index);
+    this.profile = readSkyrailProfile(this.storage, this.player);
+    this.index = Math.min(this.profile.cleared, COURSES.length - 1);
+    this.run = new SkyrailRun(this.index, loadout(this.profile));
     this.mode = 'ready';
+    this.view = 'main';
     this.keys = new Set();
     this.abort = new AbortController();
     container.innerHTML = `
@@ -41,6 +57,7 @@ export class SkyrailUI {
               <div class="skyrail-meter-label"><span></span><span></span></div>
               <progress aria-label="Course progress" max="100" value="0"></progress>
             </div>
+            <div class="skyrail-squad skyrail-loot"><span>BOLTS</span><strong></strong></div>
           </div>
           <div class="skyrail-panel"></div>
           <div class="skyrail-drive" hidden>
@@ -58,7 +75,7 @@ export class SkyrailUI {
     this.pauseButton = this.root.querySelector('.skyrail-pause');
     this.drive = this.root.querySelector('.skyrail-drive');
     this.progress = this.hud.querySelector('progress');
-    this.botsElement = this.hud.querySelector('strong');
+    [this.botsElement, this.lootElement] = this.hud.querySelectorAll('.skyrail-squad strong');
     this.pulseElement = this.drive.querySelector('strong');
     this.meterLabels = this.hud.querySelectorAll('.skyrail-meter-label span');
 
@@ -76,13 +93,29 @@ export class SkyrailUI {
     listen(this.pauseButton, 'click', () => this.pause(true));
     listen(this.panel, 'click', (event) => {
       const button = event.target.closest('button');
-      if (!button) return;
-      if (button.dataset.start === 'continue') {
+      if (!button || button.disabled) return;
+      const { start, view, buy, course } = button.dataset;
+      if (start === 'continue') {
         this.resume();
-      } else if (button.dataset.start === 'run') {
+      } else if (start === 'run') {
         this.start(this.index);
-      } else if (button.dataset.start === 'next') {
-        this.start(this.index === COURSES.length - 1 ? 0 : this.index + 1);
+      } else if (start === 'next') {
+        this.start(Math.min(this.index + 1, COURSES.length - 1));
+      } else if (start === 'quit') {
+        this.select(this.index);
+      } else if (view) {
+        this.view = view;
+        this.render();
+      } else if (buy) {
+        this.profile = readSkyrailProfile(this.storage, this.player, this.profile);
+        if (buyUpgrade(this.profile, buy)) {
+          this.saveProfile();
+          sound.playChime();
+          this.bought = buy;
+        }
+        this.render();
+      } else if (course) {
+        this.select(Number(course));
       }
     });
 
@@ -105,7 +138,7 @@ export class SkyrailUI {
       if (this.drag?.id !== event.pointerId) return;
       const delta = event.clientX - this.drag.startX;
       if (Math.abs(delta) > 4) this.drag.moved = true;
-      if (this.drag.moved) this.run.steer(this.drag.target + delta / this.drag.scale);
+      if (this.drag.moved) this.run.steer(this.drag.target + delta * DRAG_GAIN / this.drag.scale);
     });
 
     const release = (event) => {
@@ -113,10 +146,14 @@ export class SkyrailUI {
       if (event.type === 'pointerup' && !this.drag.moved) {
         const bounds = this.canvas.getBoundingClientRect();
         this.run.steer(Math.round((event.clientX - bounds.left - bounds.width / 2) / this.drag.scale));
+      } else if (this.mode === 'running') {
+        // Settle into the nearest lane so the squad never rests on a lane line.
+        this.run.steer(Math.round(this.run.target));
       }
       this.drag = null;
     };
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(this.canvas, name, release);
+    listen(this.canvas, 'contextmenu', (event) => event.preventDefault());
 
     const steering = { ArrowLeft: -1, ArrowRight: 1, a: -1, d: 1 };
     listen(window, 'keydown', (event) => {
@@ -139,10 +176,22 @@ export class SkyrailUI {
     });
   }
 
+  /** Shows the briefing for a course without starting it. */
+  select(index) {
+    this.stopFrame();
+    this.index = index;
+    this.run = new SkyrailRun(index, loadout(this.profile));
+    this.artist.effects.length = 0;
+    this.mode = 'ready';
+    this.view = 'main';
+    this.render();
+  }
+
   start(index) {
     this.index = index;
-    this.run = new SkyrailRun(index);
+    this.run = new SkyrailRun(index, loadout(this.profile));
     this.artist.effects.length = 0;
+    this.view = 'main';
     this.resume();
   }
 
@@ -158,6 +207,7 @@ export class SkyrailUI {
   pause(focus = false) {
     if (this.mode !== 'running') return;
     this.mode = 'paused';
+    this.view = 'main';
     this.stopFrame();
     this.render(focus);
   }
@@ -179,8 +229,16 @@ export class SkyrailUI {
       this.artist.capture(this.run.events, this.run.time);
       for (const event of this.run.events) {
         if (event.type === 'gain') sound.playChime();
-        if (event.type === 'loss') sound.playBlast();
+        if (event.type === 'bolt') sound.playPop(1.7);
         if (event.type === 'burst') sound.playPop(0.8);
+        if (event.type === 'loss') {
+          sound.playBlast();
+          try {
+            navigator.vibrate?.(35);
+          } catch {
+            // Vibration is a bonus.
+          }
+        }
       }
       this.elapsed -= FRAME;
     }
@@ -194,39 +252,176 @@ export class SkyrailUI {
 
     this.mode = this.run.state;
     this.stopFrame();
-    if (this.mode === 'won') {
-      this.cleared = saveSkyrailProgress(this.storage, this.player, Math.max(this.cleared, this.index + 1));
-      sound.playFoundationClear();
-    }
+    this.profile = readSkyrailProfile(this.storage, this.player, this.profile);
+    this.result = settleRun(this.profile, this.run);
+    this.saveProfile();
+    if (this.mode === 'won') sound.playFoundationClear();
+    else if (this.result.rankUps) sound.playChime();
     this.render();
   };
+
+  saveProfile() {
+    // Keep the current session playable if the browser refuses a write.
+    if (!saveSkyrailProfile(this.storage, this.player, this.profile)) this.storage = null;
+  }
 
   updateHud() {
     const run = this.run;
     const inBoss = run.bossTime > 0;
     const trackValue = 100 * run.distance / run.course.stop;
     const value = Math.ceil(inBoss ? 100 * run.boss.hp / run.boss.maxHp : trackValue);
-    const time = Math.ceil(Math.max(0, 18 - run.bossTime));
-    const key = `${this.index}|${inBoss}|${value}|${time}|${run.bots}|${run.pulse}`;
+    const time = Math.ceil(Math.max(0, run.course.limit - run.bossTime));
+    const key = `${this.index}|${inBoss}|${value}|${time}|${run.bots}|${run.pulse}|${run.loot}`;
     if (this.hudKey === key) return;
     this.hudKey = key;
     this.botsElement.textContent = run.bots;
+    this.lootElement.textContent = run.loot;
     this.pulseElement.textContent = PULSES[run.pulse - 1];
+    this.pulseElement.dataset.pulse = run.pulse;
     this.meterLabels[0].textContent = inBoss ? run.course.boss : 'Track';
     this.meterLabels[1].textContent = inBoss ? `${time}s` : `${value}%`;
-    this.progress.setAttribute('aria-label', inBoss ? 'Warden health' : 'Track progress');
+    this.progress.setAttribute('aria-label', inBoss ? 'Boss health' : 'Track progress');
     this.progress.value = value;
     this.progress.classList.toggle('skyrail-boss-meter', inBoss);
+    this.meterLabels[1].classList.toggle('skyrail-hurry', inBoss && time <= 5);
+  }
+
+  canBuy() {
+    return UPGRADES.some(({ id }) => {
+      const cost = upgradeCost(id, upgradeLevel(this.profile, id));
+      return cost !== null && cost <= this.profile.bolts;
+    });
+  }
+
+  pilotCard() {
+    const { rank, into, need } = rankFor(this.profile.xp);
+    return `
+      <div class="skyrail-pilot">
+        <span class="skyrail-rank">Rank ${rank}</span>
+        <progress aria-label="Progress to the next rank" max="${need || 1}" value="${need ? into : 1}"></progress>
+        <span class="skyrail-wallet">${BOLT} ${number(this.profile.bolts)}</span>
+      </div>`;
+  }
+
+  links() {
+    return `
+      <div class="skyrail-links">
+        <button type="button" class="skyrail-link${this.canBuy() ? ' skyrail-ping' : ''}" data-view="upgrades">Upgrades</button>
+        <button type="button" class="skyrail-link" data-view="courses">Courses</button>
+      </div>`;
+  }
+
+  upgradesView() {
+    const rows = UPGRADES.map((upgrade) => {
+      const level = upgradeLevel(this.profile, upgrade.id);
+      const cost = upgradeCost(upgrade.id, level);
+      const label = cost === null ? 'Max' : `${BOLT} ${number(cost)}`;
+      return `
+        <li class="skyrail-upgrade${this.bought === upgrade.id ? ' skyrail-bought' : ''}">
+          <div>
+            <strong>${upgrade.name} <em>Lv ${level}/${upgrade.max}</em></strong>
+            <span>${upgrade.detail}</span>
+            <progress aria-hidden="true" max="${upgrade.max}" value="${level}"></progress>
+          </div>
+          <button type="button" data-buy="${upgrade.id}" ${cost === null || cost > this.profile.bolts ? 'disabled' : ''}
+            aria-label="${cost === null ? `${upgrade.name} is at the top level` : `Upgrade ${upgrade.name} for ${cost} bolts`}">${label}</button>
+        </li>`;
+    }).join('');
+    return `
+      <div class="skyrail-panel-inner skyrail-sheet">
+        <h2>Upgrades</h2>
+        ${this.pilotCard()}
+        <p>Upgrades stay for good. You earn bolts in every run, win or lose. Each rank adds 2% damage.</p>
+        <ul class="skyrail-upgrades">${rows}</ul>
+        <button type="button" class="skyrail-start" data-view="main">Done<span aria-hidden="true">›</span></button>
+      </div>`;
+  }
+
+  coursesView() {
+    const zones = ZONE_NAMES.map((zone, zoneIndex) => {
+      const buttons = COURSES.slice(zoneIndex * 6, zoneIndex * 6 + 6).map((course, offset) => {
+        const index = zoneIndex * 6 + offset;
+        const locked = index > this.profile.cleared;
+        const state = locked ? 'locked' : index < this.profile.cleared ? 'cleared' : 'open';
+        return `<button type="button" data-course="${index}" data-state="${state}" ${locked ? 'disabled' : ''}
+          ${index === this.index ? 'aria-current="true"' : ''}
+          aria-label="Course ${index + 1}, ${course.name}, ${locked ? 'locked' : state}">${index + 1}${offset === 5 ? '<i>★</i>' : ''}</button>`;
+      }).join('');
+      return `<section><h3>${zone}</h3><div class="skyrail-course-grid">${buttons}</div></section>`;
+    }).join('');
+    return `
+      <div class="skyrail-panel-inner skyrail-sheet">
+        <h2>Courses</h2>
+        <p>${this.profile.cleared} of ${COURSES.length} cleared. A star marks a zone boss.</p>
+        <div class="skyrail-zones">${zones}</div>
+        <button type="button" class="skyrail-start" data-view="main">Back<span aria-hidden="true">›</span></button>
+      </div>`;
+  }
+
+  mainView() {
+    const { mode, run } = this;
+    const course = run.course;
+    const won = mode === 'won';
+    const final = this.index === COURSES.length - 1;
+    if (mode === 'ready') {
+      return `
+        <div class="skyrail-panel-inner">
+          <h1>Skyrail<br>Rush</h1>
+          ${this.pilotCard()}
+          <div class="skyrail-brief">
+            <span>${course.zone} · ${TYPE_LABELS[course.type]}</span>
+            <strong>${course.name}</strong>
+            <span>Boss: ${course.boss}</span>
+          </div>
+          <p>${TIPS[course.type]}</p>
+          <button type="button" class="skyrail-start" data-start="run">Start run<span aria-hidden="true">›</span></button>
+          ${this.links()}
+          <small>Drag, tap a lane, or use the arrow keys</small>
+        </div>`;
+    }
+    if (mode === 'paused') {
+      return `
+        <div class="skyrail-panel-inner">
+          <h1>Paused</h1>
+          <p>Your squad is holding position.</p>
+          <button type="button" class="skyrail-start" data-start="continue">Continue run<span aria-hidden="true">›</span></button>
+          <div class="skyrail-links">
+            <button type="button" class="skyrail-link" data-start="run">Restart</button>
+            <button type="button" class="skyrail-link" data-start="quit">Leave run</button>
+          </div>
+        </div>`;
+    }
+    const result = this.result;
+    const headings = {
+      lost: ['Squad down', 'Grow your squad at the gates and stay out of marked lanes. Upgrades make the next try easier.'],
+      timeout: ['Time ran out', 'Line up your shots on the boss between strikes. More damage upgrades will finish it sooner.'],
+      won: [final ? 'Skyrail cleared' : 'Course clear', `${course.boss} is down. ${run.bots} bots made it through.`]
+    };
+    const [heading, message] = headings[mode];
+    return `
+      <div class="skyrail-panel-inner">
+        <h1>${heading}</h1>
+        <p>${message}</p>
+        <div class="skyrail-payout">
+          <span>${BOLT} +${number(result.bolts)} bolts${result.first ? ' · first clear bonus' : ''}</span>
+          <span>+${number(result.xp)} XP</span>
+          ${result.rankUps ? `<strong>Rank up! Rank ${result.rank} · ${BOLT} +${result.rankBolts}</strong>` : ''}
+        </div>
+        ${this.pilotCard()}
+        ${won && !final
+          ? '<button type="button" class="skyrail-start" data-start="next">Next course<span aria-hidden="true">›</span></button>'
+          : `<button type="button" class="skyrail-start" data-start="run">${won ? 'Play again' : 'Retry course'}<span aria-hidden="true">›</span></button>`}
+        ${this.links()}
+        ${won && !final ? '<button type="button" class="skyrail-replay" data-start="run">Replay course</button>' : ''}
+      </div>`;
   }
 
   render(focus = true) {
     const running = this.mode === 'running';
-    const ready = this.mode === 'ready';
-    const won = this.mode === 'won';
     this.root.dataset.mode = this.mode;
     this.root.querySelector('.skyrail-course').textContent = `Course ${this.index + 1} / ${COURSES.length}`;
     this.root.querySelector('.skyrail-location').textContent = this.run.course.name;
-    this.hud.hidden = ready;
+    this.hud.hidden = this.mode === 'ready';
     this.pauseButton.hidden = !running;
     this.drive.hidden = !running;
     this.panel.hidden = running;
@@ -237,26 +432,15 @@ export class SkyrailUI {
       return;
     }
 
-    const final = this.index === COURSES.length - 1;
-    const headings = {
-      ready: ['Skyrail<br>Rush', 'Shoot gates to boost their numbers. Blast crates for stronger pulses and dodge the warden’s strikes.'],
-      paused: ['Paused', 'Your squad is holding position.'],
-      lost: ['Squad down', 'Grow your squad at the gates and steer clear of the warden’s marked lane.'],
-      timeout: ['Time ran out', 'Line up your shots on the warden between strikes. Blast upgrade crates along the way.'],
-      won: [final ? 'Sunline cleared' : 'Course clear', `${this.run.course.boss} is down. ${this.run.bots} bots made it through.`]
-    };
-    const [heading, message] = headings[this.mode];
-    const label = ready ? 'Start run' : this.mode === 'paused' ? 'Continue run' : won ? final ? 'Play from course 1' : 'Next course' : 'Retry course';
-    const action = this.mode === 'paused' ? 'continue' : won ? 'next' : 'run';
-    this.panel.innerHTML = `
-      <div class="skyrail-panel-inner">
-        <h1>${heading}</h1>
-        <p>${message}</p>
-        <button type="button" class="skyrail-start" data-start="${action}">${label}<span aria-hidden="true">›</span></button>
-        ${ready ? '<small>Drag, tap a lane, or use the arrow keys</small>' : ''}
-        ${won && !final ? '<button type="button" class="skyrail-replay" data-start="run">Replay course</button>' : ''}
-      </div>`;
-    if (focus) this.panel.querySelector('button').focus({ preventScroll: true });
+    const scroll = this.bought && this.panel.querySelector('.skyrail-panel-inner')?.scrollTop;
+    this.panel.innerHTML = this.view === 'upgrades' ? this.upgradesView()
+      : this.view === 'courses' ? this.coursesView() : this.mainView();
+    if (scroll) this.panel.querySelector('.skyrail-panel-inner').scrollTop = scroll;
+    if (this.view === 'courses') this.panel.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'center' });
+    const target = this.bought && this.panel.querySelector(`[data-buy="${this.bought}"]:not(:disabled)`)
+      || this.panel.querySelector('.skyrail-start');
+    this.bought = null;
+    if (focus) target.focus({ preventScroll: true });
   }
 
   destroy() {
